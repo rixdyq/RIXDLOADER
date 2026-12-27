@@ -79,3 +79,7 @@ Proyek harus berada di home Termux, bukan di `/sdcard`.
 ## Penggunaan dan lisensi
 Unduh hanya konten milik Anda atau yang diizinkan. Banyak platform melarang unduhan tanpa izin.
 Lisensi: GPL-3.0 (mengikuti youtubedl-android).
+## Screenshot
+<img src="screenshots/1.jpg" width="220">
+<img src="screenshots/2.jpg" width="220">
+<img src="screenshots/3.jpg" width="220">
