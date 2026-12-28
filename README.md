@@ -83,3 +83,7 @@ Lisensi: GPL-3.0 (mengikuti youtubedl-android).
 <img src="screenshots/1.jpg" width="220">
 <img src="screenshots/2.jpg" width="220">
 <img src="screenshots/3.jpg" width="220">
+
+## Note!
+Kalau misalkan terjadi error pada saat pengunduhan, pergi ke settings
+lalu update yt-dlp nya
