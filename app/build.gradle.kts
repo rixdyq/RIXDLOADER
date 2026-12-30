@@ -5,7 +5,7 @@ android {
     findProperty("buildTools")?.let { buildToolsVersion = it as String }
     defaultConfig {
         applicationId = "com.rixdloader.app"
-        minSdk = 26; targetSdk = 34; versionCode = 14; versionName = "1.4"
+        minSdk = 26; targetSdk = 34; versionCode = 15; versionName = "1.5"
         ndk { abiFilters += "arm64-v8a" }
     }
     buildTypes { release { signingConfig = signingConfigs.getByName("debug") } }

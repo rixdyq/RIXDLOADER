@@ -3,6 +3,7 @@
 Pengunduh video dan audio untuk Android, memakai yt-dlp dan FFmpeg. Dibangun sepenuhnya di Termux.
 
 ## Fitur
+- Unduh foto publik (satu gambar per link)
 - Video sesuai resolusi yang disediakan sumber, diutamakan MP4
 - Audio: Asli, M4A, atau MP3
 - Album/EP atau playlist diunduh berurutan ke subfolder sendiri

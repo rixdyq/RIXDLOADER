@@ -111,7 +111,17 @@ class DownloadService : Service() {
         }
         val started = generation
         var track = ""
-        try { YoutubeDL.getInstance().execute(request, "job") { p, eta, line ->
+        try {
+        if (type == "i") {
+            val connection = java.net.URL(url).openConnection()
+            connection.connectTimeout = 15000; connection.readTimeout = 30000
+            val kind = connection.contentType.orEmpty()
+            check(url.startsWith("https://") && kind.startsWith("image/")) { "Link bukan gambar" }
+            val ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(kind.substringBefore(';')) ?: "jpg"
+            connection.getInputStream().use { input ->
+                File(temp, "foto_${System.currentTimeMillis()}.$ext").outputStream().use { input.copyTo(it) }
+            }
+        } else YoutubeDL.getInstance().execute(request, "job") { p, eta, line ->
             Regex("Downloading item (\\d+) of (\\d+)").find(line)?.let { track = "Lagu ${it.groupValues[1]}/${it.groupValues[2]} • " }
             percent = p.toInt().coerceAtLeast(0)
             val speed = Regex("at\\s+(\\S+/s)").find(line)?.groupValues?.get(1) ?: "-"
@@ -121,7 +131,7 @@ class DownloadService : Service() {
         val dir = getSharedPreferences("rix", MODE_PRIVATE).getString("dir${if (type == "a") 2 else 1}", null)!!
         val tree = Uri.parse(dir)
         val parent = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree))
-        val files = temp.listFiles().orEmpty().filter { it.isFile && it.extension !in listOf("part", "ytdl", "jpg", "png", "webp") }.sortedByDescending { it.name }
+        val files = temp.listFiles().orEmpty().filter { it.isFile && (type == "i" || it.extension !in listOf("part", "ytdl", "jpg", "png", "webp")) }.sortedByDescending { it.name }
         check(files.isNotEmpty()) { "Tidak ada file dihasilkan" }
         var art = ""
         if (thumb.startsWith("https://")) runCatching {

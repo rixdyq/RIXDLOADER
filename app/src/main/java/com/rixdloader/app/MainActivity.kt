@@ -45,6 +45,7 @@ class MainActivity : Activity() {
     private var seen: String? = null
     private var thumbUrl = ""
     private var album = false
+    private var photo = ""
     private var albumName = ""
     private var sizes = mapOf<String, String>()
     private val covers = android.util.LruCache<String, Bitmap>(24)
@@ -367,10 +368,11 @@ class MainActivity : Activity() {
                 if (DownloadService.status == IDLE || finished()) {
                     DownloadService.status = "Menyiapkan unduhan…"; DownloadService.percent = 0
                 }
-                startForegroundService(Intent(context, DownloadService::class.java).putExtra("url", link).putExtra("mode", mode).putExtra("thumb", thumbUrl).putExtra("album", if (album) albumName else null))
+                startForegroundService(Intent(context, DownloadService::class.java).putExtra("url", if (mode.startsWith("i")) photo else link).putExtra("mode", mode).putExtra("thumb", thumbUrl).putExtra("album", if (album) albumName else null))
                 render()
             }
         }
+        if (photo.isNotEmpty()) { row(option("Unduh foto", "i:photo"), filled = true); return }
         if (!album) {
         label("Video", 16f, bold = true)
         val video = listOf(option("Terbaik", "v:best")) + heights.map { h ->
@@ -395,7 +397,7 @@ class MainActivity : Activity() {
     }
 
     private fun inspect() {
-        details = null; image = null
+        details = null; image = null; photo = ""
         val target = link
         if (!target.startsWith("https://") || Uri.parse(target).host.isNullOrEmpty()) {
             message = "URL tidak valid (wajib https)"; render(); return
@@ -435,7 +437,16 @@ class MainActivity : Activity() {
                 }
                 return@work
             }
-            val m = YoutubeDL.getInstance().getInfo(YoutubeDLRequest(target).apply { addOption("--no-playlist"); addOption("--extractor-args", "youtube:skip=hls,dash,translated_subs"); addOption("--js-runtimes", "quickjs:${applicationInfo.nativeLibraryDir}/libqjs.so") })
+            val m = try { YoutubeDL.getInstance().getInfo(YoutubeDLRequest(target).apply { addOption("--no-playlist"); addOption("--extractor-args", "youtube:skip=hls,dash,translated_subs"); addOption("--js-runtimes", "quickjs:${applicationInfo.nativeLibraryDir}/libqjs.so") }) } catch (e: Exception) {
+                val found = findPhoto(target) ?: throw e
+                runOnUiThread {
+                    if (target != link) return@runOnUiThread
+                    photo = found; thumbUrl = found; heights = emptyList(); sizes = emptyMap()
+                    details = "Foto" to (Uri.parse(target).host ?: "-"); message = ""; render()
+                }
+                loadArt(found, target)
+                return@work
+            }
             runOnUiThread {
                 if (target != link) return@runOnUiThread
                 val date = m.uploadDate?.let { if (it.length == 8) "${it.substring(6)}/${it.substring(4, 6)}/${it.take(4)}" else it } ?: "-"
@@ -468,6 +479,21 @@ class MainActivity : Activity() {
             m.thumbnail?.let { loadArt(it, target) }
         }
     }
+
+    private fun findPhoto(address: String): String? = runCatching {
+        val connection = URL(address).openConnection() as java.net.HttpURLConnection
+        connection.connectTimeout = 15000; connection.readTimeout = 15000
+        connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 10) Mobile")
+        try {
+            if (connection.contentType?.startsWith("image/") == true) address
+            else {
+                val html = connection.inputStream.bufferedReader().use { it.readText() }
+                Regex("<meta[^>]+og:image[\"'][^>]*>").find(html)?.value
+                    ?.let { Regex("content=[\"']([^\"']+)").find(it)?.groupValues?.get(1) }
+                    ?.replace("&amp;", "&")?.takeIf { it.startsWith("https://") }
+            }
+        } finally { connection.disconnect() }
+    }.getOrNull()
 
     private fun loadArt(address: String, target: String) {
         val art = runCatching { URL(address).openStream().use(BitmapFactory::decodeStream) }.getOrNull() ?: return
